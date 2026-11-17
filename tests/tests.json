@@ -1,0 +1,133 @@
+[
+  {
+    "name": "Deep Insights analysis uses real records and renders useful findings",
+    "sanity": true,
+    "viewport": "mobile",
+    "covers": [
+      "authenticated AI analysis",
+      "up to 500 recent transactions",
+      "six-month monthly trend context",
+      "category and repeat-merchant analysis",
+      "large expense review",
+      "global and category budget context",
+      "savings goals and entered bills context",
+      "DEEP reasoning mode",
+      "visible analysis result"
+    ],
+    "description": "Verifies the Insights workflow produces a detailed, evidence-based review using the user's saved financial context.",
+    "setup": [
+      "Add income and expenses across at least two months, including multiple expenses in one category and repeated merchant names",
+      "Create a savings goal and an upcoming bill; set a global and category budget"
+    ],
+    "steps": [
+      "Open Insights",
+      "Tap Run deep analysis",
+      "Wait for the review to complete",
+      "Read the overall picture, trends, budget, savings and recommended next steps"
+    ],
+    "expected": "A detailed review appears with observations grounded in supplied records, sample coverage and uncertainty clearly identified; no invented bank balance or unrecorded payment is claimed."
+  },
+  {
+    "name": "AI coach explains affordability with commitments and uncertainty",
+    "viewport": "mobile",
+    "covers": [
+      "coach question submission",
+      "income and expense context",
+      "listed bills and payday context",
+      "savings goal context",
+      "clear affordability reasoning",
+      "AI unavailable error state"
+    ],
+    "description": "Checks the conversational coach considers commitments and avoids treating budget remaining as cash available.",
+    "steps": [
+      "Open Insights",
+      "Ask whether a specific purchase appears affordable",
+      "Review the answer and its assumptions"
+    ],
+    "expected": "The coach gives a reasoned answer based on supplied records, listed bills, goals and payday, and states what information is missing."
+  },
+  {
+    "name": "Financial reports and CSV export remain available",
+    "viewport": "mobile",
+    "covers": [
+      "monthly report selector",
+      "monthly income and expense totals",
+      "previous-month comparison",
+      "category breakdown",
+      "savings goal progress",
+      "CSV export"
+    ],
+    "description": "Protects the monthly reporting workflow while Insights is upgraded.",
+    "steps": [
+      "Open More and select Reports",
+      "Choose a month with recorded entries",
+      "Review totals and comparison",
+      "Export the report CSV"
+    ],
+    "expected": "The selected month's totals, previous-month comparison, category spending and goal progress remain available and export successfully."
+  },
+  {
+    "name": "Existing money records and privacy workflows remain intact",
+    "viewport": "desktop",
+    "covers": [
+      "SabiBudget brand header and bespoke animated 3D sign-in hero",
+      "downward arrow icon on Get started CTA",
+      "monthly budget progress uses current-month expenses rather than all-time expenses",
+      "category budget limits persist through authenticated cloud save and restore",
+      "sign-in and authenticated data",
+      "transaction persistence",
+      "cloud data sync",
+      "concurrent-save conflict protection and safe pause after a conflict",
+      "Goals",
+      "Bills",
+      "Team personal data separation",
+      "transaction editing and filtering"
+    ],
+    "description": "Confirms the Insights upgrade does not replace existing personal or workspace records.",
+    "steps": [
+      "Sign in to an existing account",
+      "Review existing transactions, goals and bills",
+      "Edit and save one transaction",
+      "Open Team and confirm workspace data remains separate"
+    ],
+    "expected": "Existing personal records and Team workspace separation remain intact after the Insights feature update."
+  },
+  {
+    "name": "Insights handles empty records and failed AI safely",
+    "viewport": "mobile",
+    "covers": [
+      "empty transaction guardrail",
+      "AI request failure fallback",
+      "no fabricated insights"
+    ],
+    "description": "Verifies the app does not invent a review when there are no records or the AI service is unavailable.",
+    "steps": [
+      "Use an account with no transactions and open Insights",
+      "Confirm analysis requests explain that records are needed",
+      "On an account with records, simulate an AI service failure and retry"
+    ],
+    "expected": "Empty accounts are asked to add records; failed AI requests show a clear fallback or retry state and do not invent financial facts."
+  },
+  {
+    "name": "Team invitations expire and expense approvals enforce Accountant-only access",
+    "viewport": "desktop",
+    "covers": [
+      "secure managed invitation codes",
+      "seven-day invitation expiry",
+      "authenticated invitation redemption",
+      "single-use invitation lifecycle",
+      "Accountant-only expense approval",
+      "role-based authorization denial"
+    ],
+    "description": "Verifies workspace invitations use managed expiring codes and that only the Accountant role can approve or reject claims.",
+    "steps": [
+      "Actor A signs in, creates a workspace and generates an invitation for Actor B",
+      "Actor B signs in and redeems the invitation code",
+      "Actor B attempts to reuse the same code",
+      "Actor B submits a shared expense",
+      "Actor A signs in as the workspace owner and attempts to approve the expense",
+      "An Accountant signs in and approves the pending expense"
+    ],
+    "expected": "Actor B joins once and cannot reuse the code. Expired or revoked codes are rejected. The owner and non-Accountant roles are denied approval, while an Accountant can approve the pending expense."
+  }
+]
