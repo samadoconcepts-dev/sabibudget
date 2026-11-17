@@ -1,0 +1,20 @@
+{
+  "methods": [
+    "google",
+    "apple",
+    "x",
+    "email"
+  ],
+  "headline": "Your money. Your clarity. Your SabiBudget.",
+  "subtitle": "A calmer way to track spending, plan your next move and grow healthier money habits.",
+  "icon": "/resources/sabibudget-icon.png",
+  "style": {
+    "mode": "dark",
+    "accentColor": "#B8F34A",
+    "backgroundColor": "#0B120D",
+    "panelColor": "#17251B",
+    "textColor": "#F2F7ED",
+    "fontFamily": "DM Sans, Inter, sans-serif",
+    "borderRadius": 22
+  }
+}
