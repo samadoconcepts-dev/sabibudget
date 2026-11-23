@@ -29,6 +29,11 @@ class Settings(BaseSettings):
     plus_monthly_price_ngn: int = 999
     privy_app_id: str | None = None
     privy_verification_key: str | None = None
+    admin_emails: str = ""
+
+    @property
+    def admin_email_list(self) -> set[str]:
+        return {item.strip().casefold() for item in self.admin_emails.split(",") if item.strip()}
 
     @field_validator("secret_key")
     @classmethod
