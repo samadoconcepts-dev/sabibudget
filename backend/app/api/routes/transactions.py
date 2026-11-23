@@ -1,4 +1,5 @@
 from datetime import date
+from decimal import Decimal
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select, func
@@ -12,7 +13,7 @@ from app.services.finance import check_category
 router = APIRouter(prefix="/transactions", tags=["Transactions"])
 
 @router.get("")
-async def list_transactions(user: User = Depends(current_user), db: AsyncSession = Depends(get_db), page: int = Query(1, ge=1), page_size: int = Query(25, ge=1, le=100), kind: str | None = None, category_id: UUID | None = None, date_from: date | None = None, date_to: date | None = None, q: str | None = None, amount_min: int | None = None, amount_max: int | None = None):
+async def list_transactions(user: User = Depends(current_user), db: AsyncSession = Depends(get_db), page: int = Query(1, ge=1), page_size: int = Query(25, ge=1, le=100), kind: str | None = None, category_id: UUID | None = None, date_from: date | None = None, date_to: date | None = None, q: str | None = None, amount_min: Decimal | None = None, amount_max: Decimal | None = None):
     query = select(Transaction).where(Transaction.user_id == user.id)
     if kind:
         if kind not in {"income","expense"}: raise HTTPException(422,"Invalid transaction type.")
