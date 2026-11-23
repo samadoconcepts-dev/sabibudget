@@ -2,6 +2,10 @@ import json
 from datetime import datetime, timedelta, timezone
 
 import pytest
+
+from app.db.database import get_db
+from app.main import app
+from app.models.entities import User
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from jose import jwt
@@ -127,19 +131,20 @@ async def test_privy_login_does_not_trust_client_supplied_email(client, privy_si
 
 @pytest.mark.asyncio
 async def test_privy_login_does_not_auto_link_an_existing_password_account(client, privy_signing_keys):
-    registration = await client.post(
-        "/api/v1/auth/register",
-        json={
-            "email": "test.user@example.com",
-            "full_name": "Existing Password User",
-            "password": "StrongPassword123",
-        },
-    )
-    assert registration.status_code == 201
-    await client.post(
-        "/api/v1/auth/verify-email",
-        json={"token": registration.json()["development_token"]},
-    )
+    # Seed a verified password account directly so this test focuses on the
+    # account-linking policy rather than consuming the registration rate limit.
+    db_generator = app.dependency_overrides[get_db]()
+    db = await db_generator.__anext__()
+    try:
+        db.add(User(
+            email="test.user@example.com",
+            full_name="Existing Password User",
+            password_hash="unused-existing-password-hash",
+            is_verified=True,
+        ))
+        await db.commit()
+    finally:
+        await db_generator.aclose()
 
     access, identity = make_privy_tokens(privy_signing_keys)
     response = await client.post(
@@ -149,7 +154,6 @@ async def test_privy_login_does_not_auto_link_an_existing_password_account(clien
 
     assert response.status_code == 409
     assert "not auto-merged" in response.json()["detail"]
-
 
 @pytest.mark.asyncio
 async def test_privy_login_reuses_the_existing_privy_link(client, privy_signing_keys):
