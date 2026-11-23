@@ -74,6 +74,9 @@ async def test_privy_google_login_creates_a_verified_sabibudget_session(client, 
     assert body["token_type"] == "bearer"
     assert body["access_token"]
     assert "sb_refresh=" in response.headers.get("set-cookie", "")
+    profile = await client.get("/api/v1/users/me", headers={"Authorization": f"Bearer {body['access_token']}"})
+    assert profile.status_code == 200
+    assert profile.json()["email"] == "test.user@example.com"
 
 
 @pytest.mark.asyncio
