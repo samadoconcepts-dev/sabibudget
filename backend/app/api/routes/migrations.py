@@ -49,6 +49,8 @@ async def import_legacy(data:LegacyImportIn,user:User=Depends(current_user),db:A
     existing=await db.get(LegacyData,user.id)
     if existing:
         raise HTTPException(409,"A legacy import has already been completed for this account.")
+    if len(str(payload))>750_000:
+        raise HTTPException(413,"This export exceeds the supported file size.")
     personal=payload.get("personalData") or {}
     if not isinstance(personal,dict):
         raise HTTPException(400,"The personal data section is invalid.")
@@ -60,7 +62,8 @@ async def import_legacy(data:LegacyImportIn,user:User=Depends(current_user),db:A
     existing_count=await db.scalar(select(func.count()).select_from(Transaction).where(Transaction.user_id==user.id))
     goal_count=await db.scalar(select(func.count()).select_from(SavingsGoal).where(SavingsGoal.user_id==user.id))
     bill_count=await db.scalar(select(func.count()).select_from(Bill).where(Bill.user_id==user.id))
-    if existing_count or goal_count or bill_count:
+    budget_count=await db.scalar(select(func.count()).select_from(Budget).where(Budget.user_id==user.id))
+    if existing_count or goal_count or bill_count or budget_count:
         raise HTTPException(409,"This account already contains financial records. Export a backup and resolve the conflict before importing.")
     imported_transactions=0
     for item in transactions:
