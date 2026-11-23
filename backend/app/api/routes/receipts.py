@@ -1,7 +1,8 @@
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from uuid import UUID
-from fastapi import APIRouter,Depends,File,UploadFile,HTTPException
+from fastapi import APIRouter,Depends,File,UploadFile,HTTPException,Request
+from app.core.rate_limit import limiter
 from pydantic import BaseModel,Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,7 +22,8 @@ class ConfirmReceipt(BaseModel):
     occurred_at:date|None=None
 
 @router.post("/upload",status_code=201)
-async def upload_receipt(file:UploadFile=File(...),user:User=Depends(current_user),db:AsyncSession=Depends(get_db)):
+@limiter.limit("10/hour")
+async def upload_receipt(request:Request,file:UploadFile=File(...),user:User=Depends(current_user),db:AsyncSession=Depends(get_db)):
     parsed=await store_and_extract(file,str(user.id))
     row=Receipt(user_id=user.id,storage_key=parsed["storage_key"],original_filename=parsed["filename"],mime_type=parsed["mime_type"],merchant=parsed["merchant"],extracted_amount=parsed["amount"],receipt_date=parsed["receipt_date"],ocr_status=parsed["ocr_status"])
     db.add(row); await db.commit(); await db.refresh(row)
