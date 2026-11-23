@@ -154,3 +154,21 @@ class LegacyData(TimestampMixin, Base):
     __tablename__ = "legacy_user_data"
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     payload: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+
+
+class ActivityEvent(Base):
+    """Minimal product-usage audit event; never stores request bodies or financial values."""
+    __tablename__ = "activity_events"
+    __table_args__ = (
+        Index("ix_activity_created_area", "created_at", "area"),
+        Index("ix_activity_user_created", "user_id", "created_at"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    event_name: Mapped[str] = mapped_column(String(80), nullable=False)
+    area: Mapped[str] = mapped_column(String(40), nullable=False)
+    method: Mapped[str] = mapped_column(String(10), nullable=False)
+    route: Mapped[str] = mapped_column(String(160), nullable=False)
+    status_code: Mapped[int] = mapped_column(Integer, nullable=False)
+    duration_ms: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
