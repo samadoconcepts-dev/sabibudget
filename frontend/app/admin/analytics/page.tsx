@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
-  Activity, ArrowDownRight, ArrowUpRight, BarChart3, CalendarDays, CheckCircle2,
+  Activity, BarChart3, CalendarDays, CheckCircle2,
   Clock3, CreditCard, Database, FileText, Goal, LayoutDashboard, LockKeyhole,
   RefreshCw, ReceiptText, ShieldCheck, UserCheck, UserPlus, Users, Wallet,
   AlertTriangle,
@@ -77,7 +77,7 @@ function TrendChart({ data }: { data: DailyPoint[] }) {
     }).join(" ");
   return (
     <div className={styles.chartWrap}>
-      <svg className={styles.chart} viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Daily API requests and new signups">
+      <svg className={styles.chart} viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Daily app activity and new signups">
         {[0, 1, 2, 3].map((lineIndex) => {
           const y = padY + (lineIndex * (height - padY * 2)) / 3;
           return <line key={lineIndex} x1={padX} x2={width - padX} y1={y} y2={y} className={styles.gridLine} />;
@@ -91,7 +91,7 @@ function TrendChart({ data }: { data: DailyPoint[] }) {
         <span>{data[data.length - 1] ? formatDate(data[data.length - 1].date) : "—"}</span>
       </div>
       <div className={styles.legend}>
-        <span><i className={styles.legendRequest} /> API activity</span>
+        <span><i className={styles.legendRequest} /> App activity</span>
         <span><i className={styles.legendSignup} /> New signups</span>
       </div>
     </div>
@@ -211,7 +211,7 @@ export default function AdminAnalyticsPage() {
             <div className={styles.sectionHeading}><div><h2>Product activity</h2><p>Feature usage and saved record counts, without exposing transaction amounts.</p></div></div>
             <div className={styles.activityGrid}>
               <section className={styles.panel}>
-                <div className={styles.panelHeader}><div><h3>Feature usage</h3><p>API requests by app area · selected period</p></div><BarChart3 size={18} /></div>
+                <div className={styles.panelHeader}><div><h3>Feature usage</h3><p>Page and API activity by app area · selected period</p></div><BarChart3 size={18} /></div>
                 {data?.feature_usage.length ? (
                   <div className={styles.featureList}>
                     {data.feature_usage.map((item) => (
