@@ -1,30 +1,129 @@
 # SabiBudget
 
-Private source backup exported from the AppDeploy production app.
+**Know your money. Control your money. Grow your money.**
 
-## Source snapshot
-- AppDeploy app ID: `pocketbudget-b0pulv`
-- Source snapshot version: `1794390795659`
-- Git branch: `main`
+Nigeria-first personal finance, budgeting and expense-tracking app. All amounts are Naira (₦).
 
-## Included
-- React/Vite application source
-- Backend API source
-- Styles, build configuration, TypeScript configuration
-- AppDeploy authentication configuration and QA test definitions
+## Project architecture
 
-## Important deployment notes
-This is a source backup, not yet a verified standalone deployment.
-The app source imports `@appdeploy/client` and the backend imports `@appdeploy/sdk`; these are platform-provided integrations and are not ordinary npm dependencies in the exported package manifest.
-The following binary assets from AppDeploy's resource inventory have not been copied into this repository yet:
-- `public/resources/pocketbudget-human.png`
-- `public/resources/pocketbudget-mascot.png`
-- `public/resources/pocketbudget-more-wallet.png`
-- `public/resources/pocketbudget-signin-animation.mp4`
-- `public/resources/sabibudget-hero.png`
-- `public/resources/sabibudget-icon.png`
+This branch, `fastapi-mvp-foundation`, separates the existing product frontend and new Python backend:
 
-No credential-like API keys or private-key patterns were found in the reviewed text source files. Do not commit production secrets, user data, or environment files.
+- `frontend/` — existing React 19, TypeScript, Vite and Tailwind app; original app component and stylesheet were copied from the current source without a visual redesign.
+- `backend/` — Python 3.12+, FastAPI, SQLAlchemy 2.x, Pydantic v2, PostgreSQL and Alembic.
+- `docker-compose.yml` — PostgreSQL and FastAPI backend for local development.
+- `.env.example` — configuration names only; no credentials are committed.
 
-## Authentication note
-The exported snapshot currently contains the AppDeploy authentication configuration. It does not contain a Privy integration. Authentication migration must be implemented and tested separately before treating this repository as the Privy-based application.
+The branch is deliberately separate from `main`. The existing AppDeploy production app (`pocketbudget-b0pulv`, `sabibudget.app`) has not been deployed over, deleted or modified by this work. Do not point live traffic at this branch until all migration and QA gates are passed.
+
+## Backend capabilities
+
+- Email/password account registration and verification.
+- Argon2 password hashing, short-lived JWT access tokens and rotating refresh sessions stored in HttpOnly cookies.
+- Forgot-password and reset-password token flows, plus SMTP email adapter.
+- Authenticated profile endpoints.
+- Per-user default categories and custom categories.
+- Transaction CRUD, text/date/type/category/amount filtering and pagination.
+- Decimal-safe amounts stored as PostgreSQL `NUMERIC(14,2)`.
+- Global and category budgets with actual spending, remaining amount, usage percentage and warning thresholds.
+- Savings goals with a separate contribution ledger; goal contributions do not become income.
+- Bill CRUD, mark-paid, and one-time / weekly / monthly / yearly frequency.
+- Actual-record analytics for overview, spending, income, category breakdown and trends.
+- Private receipt upload with image validation, size limits and OCR adapter. A receipt becomes a transaction only after explicit confirmation.
+- Deterministic, database-derived insight generation when no AI provider is configured.
+- Legacy AppDeploy data export/import bridge; import requires the verified new account email to match the source account email and is limited to a single import per account.
+- Backwards-compatibility endpoints for the unchanged UI’s user-owned cloud snapshot.
+
+## Frontend status
+
+The original React screen and CSS were copied into `frontend/`. The 3D wallet sign-in hero and existing dashboard styling remain intact. The sign-in area has been connected to the FastAPI email/password flow. The API adapter uses a same-origin or configured `VITE_API_BASE_URL`.
+
+The UI still uses its former consolidated personal-data shape through authenticated compatibility endpoints while the normalized REST API is available for transactions, budgets, goals, bills and analytics. This allows the product data view to keep its current structure during a staged cutover; moving every screen to normalized endpoints remains a next integration step.
+
+The Team workspace existed in the original interface and original backend, but complex Team workspace features are excluded from the new personal-finance MVP scope. No Team data is discarded from the old AppDeploy account, and the migration exporter does not transfer team workspaces in this first cutover.
+
+## Local development
+
+1. Copy `.env.example` to `.env`.
+2. Set a unique `POSTGRES_PASSWORD`, a cryptographically random `SECRET_KEY` (at least 64 characters), exact `CORS_ORIGINS`, `FRONTEND_BASE_URL`, and SMTP values.
+3. Start the database and API:
+
+```bash
+docker compose up --build
+```
+
+4. Open `http://localhost:8000/docs` for Swagger/OpenAPI.
+5. Open `http://localhost:8000/api/_healthcheck` for health status.
+
+The API container runs Alembic migrations before starting Uvicorn.
+
+Frontend dependencies:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Set `VITE_API_BASE_URL` in the frontend deployment environment to the API origin when frontend and API are hosted on separate origins. The API must allow that exact origin in `CORS_ORIGINS`. For production, HTTPS is required because the refresh session cookie is Secure and cross-site.
+
+## Database migrations
+
+```bash
+docker compose exec api alembic upgrade head
+docker compose exec api alembic current
+```
+
+Create a future migration:
+
+```bash
+docker compose exec api alembic revision --autogenerate -m "describe schema change"
+docker compose exec api alembic upgrade head
+```
+
+## Tests
+
+From `backend/`:
+
+```bash
+pip install -r requirements.txt
+pytest -q
+```
+
+The initial tests check authenticated access, user-to-user transaction isolation and that savings contributions do not inflate income records. Add endpoint and migration tests before production.
+
+## Legacy data migration procedure
+
+1. The account holder signs into the current SabiBudget production app.
+2. From the existing migration/export control, download the authenticated `sabibudget-migration` JSON file.
+3. Create a new SabiBudget account using the same email address and complete email verification.
+4. Sign into the new frontend and submit the downloaded export to `POST /api/v1/migrations/import-legacy` as JSON: `{ "payload": <export-file-content> }`.
+5. Review the imported transactions, goals, bills and budgets. Compare record counts and totals against the source export before using the new account as the primary record.
+6. Retain an independent copy of the export. The source AppDeploy records remain untouched.
+
+The import does not transfer passwords, login sessions or bank credentials. It does not accept a source user ID as proof of identity. Email matching is performed against the verified account in the new database. The current source export can include team workspaces; the MVP importer only brings across personal finance records.
+
+## Security and production hardening
+
+- Keep `.env`, database credentials, JWT signing secrets and SMTP credentials out of Git.
+- Use HTTPS and exact CORS origins.
+- Keep PostgreSQL and `private_uploads/` inaccessible from the public web.
+- Configure encrypted database and receipt backups and test restoration.
+- Configure SMTP before production account verification/password reset.
+- Add shared rate limiting for login, refresh, password reset and file upload at an API gateway or Redis-backed service before public release.
+- Configure log retention, monitoring, incident response, account deletion/anonymisation and receipt retention policies.
+- Confirm the selected hosting provider offers persistent private file storage.
+- Do not claim that any application is hacker-proof.
+
+## Known gaps before production
+
+- The existing data compatibility layer persists the current frontend snapshot; not all existing frontend screens have yet been refactored to call the normalized endpoints directly.
+- Automated CI and full integration/visual regression QA must pass before release.
+- Production SMTP and production secrets are not supplied in source control.
+- Rate limiting, transactional email delivery, backup/restore drill and account retention workflows need production configuration.
+- OCR is best-effort; scanned values need user review and confirmation.
+- No generative AI provider is configured. Insights use deterministic calculations so no fabricated AI output is shown.
+- The FastAPI service must be deployed to a Python-capable host. The existing AppDeploy backend runtime is Node/TypeScript, so this FastAPI backend cannot be deployed as its backend there.
+
+## Non-goals for this MVP
+
+Direct bank linking, Mono/open banking, automatic bank transaction sync, crypto, lending, credit scoring, investment advice, complex Team workspaces, native mobile apps and multi-currency support remain out of scope.
