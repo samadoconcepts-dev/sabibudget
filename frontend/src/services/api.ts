@@ -90,6 +90,15 @@ export const auth = {
   async resetPassword(token: string, password: string) {
     return send("/api/v1/auth/reset-password", "POST", { token, password }, false);
   },
+  async signInWithPrivy(privyAccessToken: string, identityToken: string) {
+    const result = await send("/api/v1/auth/privy", "POST", {
+      access_token: privyAccessToken,
+      identity_token: identityToken,
+    }, false);
+    accessToken = result.access_token;
+    currentAccount = { ...result.user, name: result.user.full_name || result.user.name || "" };
+    return currentAccount;
+  },
   async signOut() {
     try { await send("/api/v1/auth/logout", "POST", undefined, false); }
     finally { accessToken = null; currentAccount = null; }
