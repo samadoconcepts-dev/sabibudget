@@ -34,7 +34,8 @@ async def test_savings_contribution_does_not_create_income(client):
     assert contribution.status_code==201
     transactions=await client.get("/api/v1/transactions",headers=headers)
     assert transactions.json()["total"]==0
-    from decimal import Decimal\n    assert Decimal(str(contribution.json()["current_amount"])) == Decimal("5000.00")
+    from decimal import Decimal
+    assert Decimal(str(contribution.json()["current_amount"])) == Decimal("5000.00")
 
 @pytest.mark.asyncio
 async def test_unauthenticated_financial_access_is_rejected(client):
