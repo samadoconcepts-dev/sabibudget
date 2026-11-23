@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
-from fastapi import APIRouter, Depends, HTTPException, Response, Cookie
+from fastapi import APIRouter, Depends, HTTPException, Response, Cookie, Request
+from app.core.rate_limit import limiter
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
@@ -19,7 +20,8 @@ async def issue_action_token(db, user, purpose: str, expires: timedelta) -> str:
     return raw
 
 @router.post("/register", status_code=201)
-async def register(data: RegisterIn, db: AsyncSession = Depends(get_db)):
+@limiter.limit("5/minute")
+async def register(request: Request, data: RegisterIn, db: AsyncSession = Depends(get_db)):
     email = data.email.lower().strip()
     if await db.scalar(select(User.id).where(User.email == email)):
         raise HTTPException(409, "An account with this email already exists.")
@@ -63,7 +65,8 @@ def set_refresh_cookie(response: Response, token: str | None):
     )
 
 @router.post("/login")
-async def login(data: LoginIn, response: Response, db: AsyncSession = Depends(get_db)):
+@limiter.limit("5/minute")
+async def login(request: Request, data: LoginIn, response: Response, db: AsyncSession = Depends(get_db)):
     user = await db.scalar(select(User).where(User.email == data.email.lower().strip()))
     if user is None or not verify_password(data.password, user.password_hash):
         raise HTTPException(401, "Email or password is incorrect.")
@@ -79,7 +82,8 @@ async def login(data: LoginIn, response: Response, db: AsyncSession = Depends(ge
     return {"access_token":create_access_token(str(user.id)),"token_type":"bearer","expires_in":settings.access_token_minutes*60,"user":{"id":str(user.id),"email":user.email,"full_name":user.full_name,"is_verified":user.is_verified}}
 
 @router.post("/refresh")
-async def refresh(response: Response, refresh_token: str | None = Cookie(default=None, alias="sb_refresh"), db: AsyncSession = Depends(get_db)):
+@limiter.limit("15/minute")
+async def refresh(request: Request, response: Response, refresh_token: str | None = Cookie(default=None, alias="sb_refresh"), db: AsyncSession = Depends(get_db)):
     if not refresh_token:
         raise HTTPException(401, "Refresh session is unavailable.")
     session = await db.scalar(select(RefreshSession).where(RefreshSession.token_hash == token_digest(refresh_token), RefreshSession.revoked_at.is_(None)))
@@ -110,7 +114,8 @@ async def logout(response: Response, refresh_token: str | None = Cookie(default=
     return {"message":"Signed out."}
 
 @router.post("/forgot-password")
-async def forgot_password(data: dict, db: AsyncSession = Depends(get_db)):
+@limiter.limit("3/hour")
+async def forgot_password(request: Request, data: dict, db: AsyncSession = Depends(get_db)):
     from pydantic import EmailStr, TypeAdapter, ValidationError
     try:
         email = TypeAdapter(EmailStr).validate_python(data.get("email", "")).lower()
@@ -127,7 +132,8 @@ async def forgot_password(data: dict, db: AsyncSession = Depends(get_db)):
     return {"message": "If an account exists for that email, a reset link will be sent."}
 
 @router.post("/reset-password")
-async def reset_password(data: dict, db: AsyncSession = Depends(get_db)):
+@limiter.limit("5/hour")
+async def reset_password(request: Request, data: dict, db: AsyncSession = Depends(get_db)):
     token = str(data.get("token", ""))
     password = str(data.get("password", ""))
     if len(password) < 12 or len(password) > 128:
