@@ -123,3 +123,46 @@ async def test_privy_login_does_not_trust_client_supplied_email(client, privy_si
 
     assert response.status_code == 200
     assert response.json()["user"]["email"] == "test.user@example.com"
+
+
+@pytest.mark.asyncio
+async def test_privy_login_does_not_auto_link_an_existing_password_account(client, privy_signing_keys):
+    registration = await client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "test.user@example.com",
+            "full_name": "Existing Password User",
+            "password": "StrongPassword123",
+        },
+    )
+    assert registration.status_code == 201
+    await client.post(
+        "/api/v1/auth/verify-email",
+        json={"token": registration.json()["development_token"]},
+    )
+
+    access, identity = make_privy_tokens(privy_signing_keys)
+    response = await client.post(
+        "/api/v1/auth/privy",
+        json={"access_token": access, "identity_token": identity},
+    )
+
+    assert response.status_code == 409
+    assert "not auto-merged" in response.json()["detail"]
+
+
+@pytest.mark.asyncio
+async def test_privy_login_reuses_the_existing_privy_link(client, privy_signing_keys):
+    access, identity = make_privy_tokens(privy_signing_keys)
+    first = await client.post(
+        "/api/v1/auth/privy",
+        json={"access_token": access, "identity_token": identity},
+    )
+    second = await client.post(
+        "/api/v1/auth/privy",
+        json={"access_token": access, "identity_token": identity},
+    )
+
+    assert first.status_code == 200
+    assert second.status_code == 200
+    assert first.json()["user"]["id"] == second.json()["user"]["id"]
