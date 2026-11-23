@@ -63,7 +63,8 @@ export const auth = {
         const refreshed = await send("/api/v1/auth/refresh", "POST", undefined, false);
         accessToken = refreshed.access_token;
       }
-      currentAccount = await send("/api/v1/users/me");
+      const account = await send("/api/v1/users/me");
+      currentAccount = { ...account, name: account.full_name || account.name || "" };
       return currentAccount;
     } catch {
       accessToken = null;
@@ -74,8 +75,8 @@ export const auth = {
   async signInWithPassword(email: string, password: string) {
     const result = await send("/api/v1/auth/login", "POST", { email, password }, false);
     accessToken = result.access_token;
-    currentAccount = result.user;
-    return result.user;
+    currentAccount = { ...result.user, name: result.user.full_name || result.user.name || "" };
+    return currentAccount;
   },
   async register(fullName: string, email: string, password: string) {
     return send("/api/v1/auth/register", "POST", { full_name: fullName, email, password }, false);
