@@ -584,7 +584,20 @@ export default function App() {
     } catch (e) { setAuthError(e instanceof Error ? e.message : 'Authentication could not be completed.'); }
     finally { setBusy(false); }
   };
-  const signOut = async () => { await auth.signOut(); window.dispatchEvent(new Event('sabibudget:privy-logout')); setUser(null); };
+  const signOut = async () => {
+    await auth.signOut();
+    if (process.env.NEXT_PUBLIC_PRIVY_APP_ID) {
+      await new Promise<void>((resolve) => {
+        const complete = () => {
+          window.removeEventListener('sabibudget:privy-logout-complete', complete);
+          resolve();
+        };
+        window.addEventListener('sabibudget:privy-logout-complete', complete, { once: true });
+        window.dispatchEvent(new Event('sabibudget:privy-logout'));
+      });
+    }
+    setUser(null);
+  };
   const addTransaction = (e: React.FormEvent) => {
     e.preventDefault();
     const value = Number(amount.replace(/,/g, ''));
