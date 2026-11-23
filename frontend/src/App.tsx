@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { auth, api } from './services/api';
-import './index.css';
 
 type Tx = { id: number; name: string; cat: string; amount: number; type: 'income' | 'expense'; date: string; source?: string };
 type Tab = 'Home' | 'Activity' | 'Insights' | 'Reports' | 'Plan' | 'Goals' | 'Bills' | 'Connect' | 'Team' | 'Profile' | 'Help';
