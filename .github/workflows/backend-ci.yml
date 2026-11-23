@@ -2,7 +2,7 @@ name: SabiBudget backend checks
 
 on:
   push:
-    branches: [main, fastapi-mvp-foundation]
+    branches: [main, fastapi-mvp-foundation, nextjs-frontend-migration, privy-social-auth]
     paths:
       - "backend/**"
       - ".github/workflows/backend-ci.yml"
