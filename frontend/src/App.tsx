@@ -554,7 +554,8 @@ export default function App() {
       } else if (authMode === 'forgot') {
         const result = await auth.forgotPassword(authEmail);
         setAuthNotice(result?.message || 'If an account exists for that email, a reset link will be sent.');
-        setAuthMode('login');
+        if (result?.development_token) { window.location.hash = '/reset-password?token=' + encodeURIComponent(result.development_token); setAuthMode('reset'); setAuthFormOpen(true); setAuthNotice('Development reset link is ready. Enter a new password below.'); }
+        else setAuthMode('login');
       } else if (authMode === 'reset') {
         const hashQuery = window.location.hash.includes('?') ? window.location.hash.split('?')[1] : '';
         const token = new URLSearchParams(hashQuery).get('token') || '';
