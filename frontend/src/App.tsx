@@ -166,6 +166,10 @@ export default function App() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [readNotifications, setReadNotifications] = useState<string[]>(() => { try { const v = JSON.parse(localStorage.getItem('pb-read-notifications') || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } });
   useEffect(() => { if (['Home', 'Activity', 'Insights', 'Reports', 'Plan'].includes(tab)) setMoreOpen(false); }, [tab]);
+  useEffect(() => {
+    if (!user) return;
+    void api.post('/api/v1/analytics/events', { event_name: 'ui.tab_view', area: tab }).catch(() => {});
+  }, [tab, user]);
   useEffect(() => { localStorage.setItem('pb-read-notifications', JSON.stringify(readNotifications)); }, [readNotifications]);
   const [faqSearch, setFaqSearch] = useState('');
   const [openFaq, setOpenFaq] = useState('What is SabiBudget?');
