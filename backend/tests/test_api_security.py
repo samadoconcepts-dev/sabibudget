@@ -13,8 +13,8 @@ async def create_verified_user(client,email):
 
 @pytest.mark.asyncio
 async def test_transaction_is_private_to_owner(client):
-    token_a=await create_verified_user(client,"owner-a@example.test")
-    token_b=await create_verified_user(client,"owner-b@example.test")
+    token_a=await create_verified_user(client,"owner-a@example.com")
+    token_b=await create_verified_user(client,"owner-b@example.com")
     headers_a={"Authorization":"Bearer "+token_a}
     headers_b={"Authorization":"Bearer "+token_b}
     cats=(await client.get("/api/v1/categories",headers=headers_a)).json()["items"]
@@ -26,7 +26,7 @@ async def test_transaction_is_private_to_owner(client):
 
 @pytest.mark.asyncio
 async def test_savings_contribution_does_not_create_income(client):
-    token=await create_verified_user(client,"goal-owner@example.test")
+    token=await create_verified_user(client,"goal-owner@example.com")
     headers={"Authorization":"Bearer "+token}
     goal=await client.post("/api/v1/savings-goals",headers=headers,json={"name":"Emergency fund","target_amount":"100000.00"})
     assert goal.status_code==201
