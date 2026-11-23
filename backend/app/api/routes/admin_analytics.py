@@ -80,7 +80,7 @@ async def admin_analytics(
 
     api_requests = int(await db.scalar(
         select(func.count(ActivityEvent.id)).where(
-            ActivityEvent.event_name == "api.request",
+            ActivityEvent.event_name != "ui.tab_view",
             ActivityEvent.created_at >= start_at,
         )
     ) or 0)
