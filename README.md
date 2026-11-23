@@ -80,6 +80,22 @@ The frontend obtains Privy access and identity tokens from the SDK and posts the
 
 Existing email/password accounts are not automatically merged with a Google account by matching email. This avoids taking over an existing account based solely on an email string. Existing users should continue signing in with their current method until an authenticated account-linking flow is added.
 
+
+## Admin analytics dashboard
+
+The restricted analytics workspace is available at `/admin/analytics` after the Next.js frontend and FastAPI backend are deployed together.
+
+1. Set `ADMIN_EMAILS` in the **backend** environment to the verified SabiBudget account email you want to authorize. Multiple addresses can be comma-separated. Keep this setting private and only include trusted administrators.
+2. Apply the database migration with `alembic upgrade head` (or `docker compose exec api alembic upgrade head` in the supplied Compose environment).
+3. Deploy/restart the FastAPI backend and Next.js frontend so telemetry and the dashboard route are both active.
+4. Sign in using an allow-listed account and visit `/admin/analytics`.
+
+The dashboard reports account totals and signups, active users, successful/failed sign-ins, UI section views, API activity, feature usage, transaction/budget/goal/bill/receipt record counts, request errors, response times and a recent activity feed. It does not display transaction amounts, merchant names, descriptions, receipt contents, request bodies, query-string values, IP addresses or browser fingerprints. Endpoint routes are stored as route templates (for example, `/api/v1/transactions/{transaction_id}`) rather than individual record URLs.
+
+Existing user totals and signup dates can be read from existing database records. Active-user, feature-usage and event-feed coverage starts only after the activity migration and telemetry-enabled backend are running; older app visits cannot be reconstructed from these new events. Payment/subscription metrics are intentionally absent because payment processing is not enabled in the current backend.
+
+The frontend sends a single allow-listed `ui.tab_view` event when a signed-in customer changes app sections. The backend also logs API/legacy compatibility requests and authentication outcomes. Analytics writes are isolated from customer actions: a telemetry failure must not make a product request fail.
+
 ## Database migrations
 
 ```bash
