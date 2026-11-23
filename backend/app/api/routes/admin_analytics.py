@@ -57,7 +57,6 @@ async def admin_analytics(
             select(func.count(func.distinct(ActivityEvent.user_id))).where(
                 ActivityEvent.user_id.is_not(None),
                 ActivityEvent.created_at >= since,
-                ActivityEvent.event_name == "api.request",
             )
         )
         return int(value or 0)
@@ -116,7 +115,7 @@ async def admin_analytics(
         )
         .where(
             ActivityEvent.created_at >= start_at,
-            ActivityEvent.event_name == "api.request",
+            ActivityEvent.event_name.in_(["api.request", "ui.tab_view"]),
         )
         .group_by(func.date(ActivityEvent.created_at))
     )).all()
@@ -141,7 +140,7 @@ async def admin_analytics(
         select(ActivityEvent.area, func.count(ActivityEvent.id))
         .where(
             ActivityEvent.created_at >= start_at,
-            ActivityEvent.event_name == "api.request",
+            ActivityEvent.event_name.in_(["api.request", "ui.tab_view"]),
         )
         .group_by(ActivityEvent.area)
         .order_by(func.count(ActivityEvent.id).desc())
