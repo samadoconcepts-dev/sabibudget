@@ -22,6 +22,8 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://sabibudget:${POSTGRES_PASSWORD}@db:5432/sabibudget
       UPLOAD_DIR: /app/private_uploads
+      REDIS_URL: ${REDIS_URL:-}
+      PLUS_MONTHLY_PRICE_NGN: ${PLUS_MONTHLY_PRICE_NGN:-999}
     volumes:
       - private_receipts:/app/private_uploads
     depends_on:
