@@ -15,9 +15,11 @@ async def client():
         async with session_factory() as session:
             yield session
     app.dependency_overrides[get_db]=override_get_db
+    app.state.disable_activity_tracking = True
     async with AsyncClient(transport=ASGITransport(app=app),base_url="http://test") as test_client:
         yield test_client
     app.dependency_overrides.clear()
+    app.state.disable_activity_tracking = False
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.drop_all)
     await engine.dispose()
