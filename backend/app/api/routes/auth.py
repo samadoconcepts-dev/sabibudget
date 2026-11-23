@@ -1,11 +1,11 @@
 from datetime import datetime, timedelta, timezone
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response, Cookie
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.db.database import get_db
 from app.models.entities import User, RefreshSession, ActionToken
-from app.schemas.common import RegisterIn, LoginIn, RefreshIn, TokenOut, UserOut, ActionTokenIn
+from app.schemas.common import RegisterIn, LoginIn, ActionTokenIn
 from app.services.security import hash_password, verify_password, create_access_token, new_opaque_token, token_digest
 from app.services.email import send_action_email
 from app.services.finance import seed_categories
@@ -50,8 +50,19 @@ async def verify_email(data: ActionTokenIn, db: AsyncSession = Depends(get_db)):
     await db.commit()
     return {"message": "Email verified. You can now sign in."}
 
-@router.post("/login", response_model=TokenOut)
-async def login(data: LoginIn, db: AsyncSession = Depends(get_db)):
+def set_refresh_cookie(response: Response, token: str | None):
+    response.set_cookie(
+        key="sb_refresh",
+        value=token or "",
+        httponly=True,
+        secure=settings.app_env == "production",
+        samesite="none" if settings.app_env == "production" else "lax",
+        path="/api/v1/auth",
+        max_age=settings.refresh_token_days * 24 * 60 * 60 if token else 0,
+    )
+
+@router.post("/login")
+async def login(data: LoginIn, response: Response, db: AsyncSession = Depends(get_db)):
     user = await db.scalar(select(User).where(User.email == data.email.lower().strip()))
     if user is None or not verify_password(data.password, user.password_hash):
         raise HTTPException(401, "Email or password is incorrect.")
@@ -63,30 +74,39 @@ async def login(data: LoginIn, db: AsyncSession = Depends(get_db)):
     expiry = datetime.now(timezone.utc) + timedelta(days=settings.refresh_token_days)
     db.add(RefreshSession(user_id=user.id, token_hash=token_digest(raw), expires_at=expiry))
     await db.commit()
-    return TokenOut(access_token=create_access_token(str(user.id)), refresh_token=raw, expires_in=settings.access_token_minutes * 60, user=user)
+    set_refresh_cookie(response, raw)
+    return {"access_token":create_access_token(str(user.id)),"token_type":"bearer","expires_in":settings.access_token_minutes*60,"user":{"id":str(user.id),"email":user.email,"full_name":user.full_name,"is_verified":user.is_verified}}
 
 @router.post("/refresh")
-async def refresh(data: RefreshIn, db: AsyncSession = Depends(get_db)):
-    session = await db.scalar(select(RefreshSession).where(RefreshSession.token_hash == token_digest(data.refresh_token), RefreshSession.revoked_at.is_(None)))
+async def refresh(response: Response, refresh_token: str | None = Cookie(default=None, alias="sb_refresh"), db: AsyncSession = Depends(get_db)):
+    if not refresh_token:
+        raise HTTPException(401, "Refresh session is unavailable.")
+    session = await db.scalar(select(RefreshSession).where(RefreshSession.token_hash == token_digest(refresh_token), RefreshSession.revoked_at.is_(None)))
     now = datetime.now(timezone.utc)
-    if session is None or session.expires_at <= now:
-        raise HTTPException(401, "Refresh token is invalid or expired.")
+    expiry = session.expires_at.replace(tzinfo=timezone.utc) if session and session.expires_at.tzinfo is None else (session.expires_at if session else now)
+    if session is None or expiry <= now:
+        set_refresh_cookie(response, None)
+        raise HTTPException(401, "Refresh session is invalid or expired.")
     user = await db.get(User, session.user_id)
     if user is None or not user.is_active:
+        set_refresh_cookie(response, None)
         raise HTTPException(401, "Account is unavailable.")
     session.revoked_at = now
     raw = new_opaque_token()
     db.add(RefreshSession(user_id=user.id, token_hash=token_digest(raw), expires_at=now + timedelta(days=settings.refresh_token_days)))
     await db.commit()
-    return {"access_token": create_access_token(str(user.id)), "refresh_token": raw, "token_type": "bearer", "expires_in": settings.access_token_minutes * 60}
+    set_refresh_cookie(response, raw)
+    return {"access_token":create_access_token(str(user.id)),"token_type":"bearer","expires_in":settings.access_token_minutes*60}
 
 @router.post("/logout")
-async def logout(data: RefreshIn, db: AsyncSession = Depends(get_db)):
-    session = await db.scalar(select(RefreshSession).where(RefreshSession.token_hash == token_digest(data.refresh_token), RefreshSession.revoked_at.is_(None)))
-    if session:
-        session.revoked_at = datetime.now(timezone.utc)
-        await db.commit()
-    return {"message": "Signed out."}
+async def logout(response: Response, refresh_token: str | None = Cookie(default=None, alias="sb_refresh"), db: AsyncSession = Depends(get_db)):
+    if refresh_token:
+        session = await db.scalar(select(RefreshSession).where(RefreshSession.token_hash == token_digest(refresh_token), RefreshSession.revoked_at.is_(None)))
+        if session:
+            session.revoked_at = datetime.now(timezone.utc)
+            await db.commit()
+    set_refresh_cookie(response, None)
+    return {"message":"Signed out."}
 
 @router.post("/forgot-password")
 async def forgot_password(data: dict, db: AsyncSession = Depends(get_db)):
