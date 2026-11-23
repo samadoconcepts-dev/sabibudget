@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     refresh_token_days: int = 30
     verification_token_hours: int = 24
     password_reset_token_minutes: int = 30
-    cors_origins: str = "http://localhost:5173"
+    cors_origins: str = "http://localhost:3000"
     upload_dir: Path = Path("./private_uploads")
     max_upload_mb: int = 8
     smtp_host: str | None = None
@@ -24,9 +24,11 @@ class Settings(BaseSettings):
     smtp_password: str | None = None
     smtp_from_email: str | None = None
     smtp_use_tls: bool = True
-    frontend_base_url: str = "http://localhost:5173"
+    frontend_base_url: str = "http://localhost:3000"
     redis_url: str | None = None
     plus_monthly_price_ngn: int = 999
+    privy_app_id: str | None = None
+    privy_verification_key: str | None = None
 
     @field_validator("secret_key")
     @classmethod
@@ -35,6 +37,10 @@ class Settings(BaseSettings):
             if os.getenv("APP_ENV", "development") == "production":
                 raise ValueError("SECRET_KEY must be a randomly generated value of at least 32 characters.")
         return value
+
+    @property
+    def privy_auth_enabled(self) -> bool:
+        return bool(self.privy_app_id and self.privy_verification_key)
 
     @property
     def allowed_origins(self) -> list[str]:
