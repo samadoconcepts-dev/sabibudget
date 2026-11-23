@@ -1,5 +1,4 @@
 import re
-from calendar import monthrange
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from fastapi import APIRouter, Depends, HTTPException
@@ -59,8 +58,10 @@ async def import_legacy(data:LegacyImportIn,user:User=Depends(current_user),db:A
     if len(transactions)>5000 or len(goals)>500 or len(bills)>500:
         raise HTTPException(413,"This export exceeds the supported migration record limits.")
     existing_count=await db.scalar(select(func.count()).select_from(Transaction).where(Transaction.user_id==user.id))
-    if existing_count:
-        raise HTTPException(409,"This account already contains financial transactions. Export a backup and resolve the conflict before importing.")
+    goal_count=await db.scalar(select(func.count()).select_from(SavingsGoal).where(SavingsGoal.user_id==user.id))
+    bill_count=await db.scalar(select(func.count()).select_from(Bill).where(Bill.user_id==user.id))
+    if existing_count or goal_count or bill_count:
+        raise HTTPException(409,"This account already contains financial records. Export a backup and resolve the conflict before importing.")
     imported_transactions=0
     for item in transactions:
         if not isinstance(item,dict): continue
@@ -100,8 +101,26 @@ async def import_legacy(data:LegacyImportIn,user:User=Depends(current_user),db:A
         frequency=frequency_map.get(str(item.get("frequency") or "one_time"),"one_time")
         db.add(Bill(user_id=user.id,name=name,amount=amount,due_date=due,frequency=frequency,status="upcoming",notes="Imported from previous SabiBudget records"))
         imported_bills+=1
-    # Keep the source snapshot as a reversible audit trail; ownership is the verified new account.
-    db.add(LegacyData(user_id=user.id,payload=payload))
+    # Import existing monthly limits into the normalized budget table.
+    today=date.today()
+    period_start=today.replace(day=1)
+    from calendar import monthrange
+    period_end=today.replace(day=monthrange(today.year,today.month)[1])
+    raw_global=personal.get("budget")
+    if raw_global is not None:
+        try: global_amount=Decimal(str(raw_global))
+        except (InvalidOperation,ValueError): global_amount=Decimal("0")
+        if global_amount>0 and global_amount<Decimal("1000000000000"):
+            db.add(Budget(user_id=user.id,category_id=None,amount=global_amount,period_start=period_start,period_end=period_end,warning_threshold=80))
+    category_budgets=personal.get("categoryBudgets") if isinstance(personal.get("categoryBudgets"),dict) else {}
+    for category_name,raw_amount in list(category_budgets.items())[:100]:
+        try: limit=Decimal(str(raw_amount))
+        except (InvalidOperation,ValueError): continue
+        if limit<=0 or limit>=Decimal("1000000000000"): continue
+        category=await category_for(db,user.id,category_name,"expense")
+        db.add(Budget(user_id=user.id,category_id=category.id,amount=limit,period_start=period_start,period_end=period_end,warning_threshold=80))
+    # Keep the source snapshot as a reversible audit trail for the copied UI during cutover.
+    db.add(LegacyData(user_id=user.id,payload=personal))
     await db.commit()
     return {"message":"Personal records imported into this account. The original AppDeploy records were not changed.","imported":{"transactions":imported_transactions,"savings_goals":imported_goals,"bills":imported_bills},"sourceAccountEmail":source_email,"currency":"NGN"}
 
