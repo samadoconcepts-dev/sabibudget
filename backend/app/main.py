@@ -34,7 +34,7 @@ async def capture_product_activity(request: Request, call_next):
     response = await call_next(request)
     path = request.url.path
     prefix = settings.api_v1_prefix.rstrip("/")
-    if path.startswith(prefix + "/") or path.startswith("/api/"):
+    if not getattr(request.app.state, "disable_activity_tracking", False) and (path.startswith(prefix + "/") or path.startswith("/api/")):
         route_obj = request.scope.get("route")
         route_path = getattr(route_obj, "path", "") or "/unmatched"
         if route_path not in {
