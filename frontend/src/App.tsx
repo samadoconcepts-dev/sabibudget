@@ -253,12 +253,13 @@ export default function App() {
           // Keep a local recovery copy separate until the account holder explicitly imports it.
           const backupKey = 'sabibudget-pre-migration-device-backup';
           if (!localStorage.getItem(backupKey)) {
+            const readDeviceValue = (key: string, fallback: any) => { try { return JSON.parse(localStorage.getItem(key) || 'null') ?? fallback; } catch { return fallback; } };
             const deviceBackup = {
-              transactions: JSON.parse(localStorage.getItem('pocketbudget') || '[]'),
-              goals: JSON.parse(localStorage.getItem('pb-goals') || '[]'),
-              bills: JSON.parse(localStorage.getItem('pb-bills') || '[]'),
+              transactions: readDeviceValue('pocketbudget', []),
+              goals: readDeviceValue('pb-goals', []),
+              bills: readDeviceValue('pb-bills', []),
               budget: Number(localStorage.getItem('pb-budget') || 250000),
-              categoryBudgets: JSON.parse(localStorage.getItem('pb-category-budgets') || '{}'),
+              categoryBudgets: readDeviceValue('pb-category-budgets', {}),
               payday: localStorage.getItem('pb-payday') || '25',
               incomePlan: Number(localStorage.getItem('pb-income-plan') || 0),
               savedAt: new Date().toISOString(),
