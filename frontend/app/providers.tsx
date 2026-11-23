@@ -9,7 +9,13 @@ function PrivyLogoutBridge() {
 
   useEffect(() => {
     const handleLogout = () => {
-      void logout();
+      void (async () => {
+        try {
+          await logout();
+        } finally {
+          window.dispatchEvent(new Event("sabibudget:privy-logout-complete"));
+        }
+      })();
     };
     window.addEventListener("sabibudget:privy-logout", handleLogout);
     return () => window.removeEventListener("sabibudget:privy-logout", handleLogout);
