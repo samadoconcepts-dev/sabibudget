@@ -249,19 +249,30 @@ export default function App() {
           setIncomePlan(Number(cloud.incomePlan || 0));
           setSyncStatus('Cloud data loaded');
         } else {
-          const legacy = {
-            transactions: items,
-            goals,
-            bills,
-            currency: 'NGN',
-            budget,
-            categoryBudgets,
-            payday,
-            incomePlan,
-          };
-          await api.put('/api/data', legacy);
-          if (!live) return;
-          setSyncStatus('Your existing device data was backed up to the cloud');
+          // Never silently copy browser-wide financial data into a newly authenticated account.
+          // Keep a local recovery copy separate until the account holder explicitly imports it.
+          const backupKey = 'sabibudget-pre-migration-device-backup';
+          if (!localStorage.getItem(backupKey)) {
+            const deviceBackup = {
+              transactions: JSON.parse(localStorage.getItem('pocketbudget') || '[]'),
+              goals: JSON.parse(localStorage.getItem('pb-goals') || '[]'),
+              bills: JSON.parse(localStorage.getItem('pb-bills') || '[]'),
+              budget: Number(localStorage.getItem('pb-budget') || 250000),
+              categoryBudgets: JSON.parse(localStorage.getItem('pb-category-budgets') || '{}'),
+              payday: localStorage.getItem('pb-payday') || '25',
+              incomePlan: Number(localStorage.getItem('pb-income-plan') || 0),
+              savedAt: new Date().toISOString(),
+            };
+            localStorage.setItem(backupKey, JSON.stringify(deviceBackup));
+          }
+          setItems([]);
+          setGoals([]);
+          setBills([]);
+          setBudget(250000);
+          setCategoryBudgets({});
+          setPayday('25');
+          setIncomePlan(0);
+          setSyncStatus('Secure account ready. Existing device-only data was kept separate for review.');
         }
         setCloudReady(true);
       } catch (e) {
