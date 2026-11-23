@@ -6,14 +6,14 @@ Nigeria-first personal finance, budgeting and expense-tracking app. All amounts 
 
 ## Project architecture
 
-This branch, `fastapi-mvp-foundation`, separates the existing product frontend and new Python backend:
+The project separates the product frontend and Python backend. The current frontend framework migration is isolated on `nextjs-frontend-migration`: 
 
-- `frontend/` — existing React 19, TypeScript, Vite and Tailwind app; original app component and stylesheet were copied from the current source without a visual redesign.
+- `frontend/` — React 19, Next.js App Router and TypeScript. The existing app component and stylesheet are retained without a visual redesign.
 - `backend/` — Python 3.12+, FastAPI, SQLAlchemy 2.x, Pydantic v2, PostgreSQL and Alembic.
 - `docker-compose.yml` — PostgreSQL and FastAPI backend for local development.
 - `.env.example` — configuration names only; no credentials are committed.
 
-The branch is deliberately separate from `main`. The existing AppDeploy production app (`pocketbudget-b0pulv`, `sabibudget.app`) has not been deployed over, deleted or modified by this work. Do not point live traffic at this branch until all migration and QA gates are passed.
+The Next.js migration is being reviewed on a separate branch from `main`. The existing AppDeploy production app (`pocketbudget-b0pulv`, `sabibudget.app`) has not been deployed over, deleted or modified by this work. Do not point live traffic at this branch until all migration and QA gates are passed.
 
 ## Backend capabilities
 
@@ -35,7 +35,7 @@ The branch is deliberately separate from `main`. The existing AppDeploy producti
 
 ## Frontend status
 
-The original React screen and CSS were copied into `frontend/`. The 3D wallet sign-in hero and existing dashboard styling remain intact. The sign-in area has been connected to the FastAPI email/password flow. The API adapter uses a same-origin or configured `VITE_API_BASE_URL`.
+The existing React screen and CSS remain in `frontend/src/`, now served through the Next.js App Router. The 3D wallet sign-in hero, dashboard layout, colour palette, spacing and existing styling are retained. The sign-in area remains connected to the FastAPI email/password flow. The existing browser-storage-dependent screen is loaded client-side to avoid server-side access to `window` or `localStorage`. The API adapter uses a same-origin or configured `NEXT_PUBLIC_API_BASE_URL`.
 
 The UI still uses its former consolidated personal-data shape through authenticated compatibility endpoints while the normalized REST API is available for transactions, budgets, goals, bills and analytics. This allows the product data view to keep its current structure during a staged cutover; moving every screen to normalized endpoints remains a next integration step.
 
@@ -64,7 +64,7 @@ npm install
 npm run dev
 ```
 
-Set `VITE_API_BASE_URL` in the frontend deployment environment to the API origin when frontend and API are hosted on separate origins. The API must allow that exact origin in `CORS_ORIGINS`. For production, HTTPS is required because the refresh session cookie is Secure and cross-site.
+Set `NEXT_PUBLIC_API_BASE_URL` in `frontend/.env.local` or the frontend deployment environment to the API origin when the frontend and API are hosted on separate origins. The API must allow that exact origin in `CORS_ORIGINS`. For production, HTTPS is required because the refresh session cookie is Secure and cross-site. The Next.js frontend runs at `http://localhost:3000` by default.
 
 ## Database migrations
 
