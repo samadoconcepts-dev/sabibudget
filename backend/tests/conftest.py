@@ -4,9 +4,11 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine, Asyn
 from app.main import app
 from app.db.database import get_db
 from app.models.entities import Base
+from app.core.rate_limit import limiter
 
 @pytest_asyncio.fixture
 async def client():
+    limiter._storage.reset()
     engine=create_async_engine("sqlite+aiosqlite:///:memory:")
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)
@@ -23,3 +25,4 @@ async def client():
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.drop_all)
     await engine.dispose()
+    limiter._storage.reset()
