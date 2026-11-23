@@ -205,7 +205,7 @@ export default function App() {
   const [coachQuestion, setCoachQuestion] = useState(''); const [coachAnswer, setCoachAnswer] = useState(''); const [coachBusy, setCoachBusy] = useState(false);
   const [, setTeamWorkspaces] = useState<any[]>([]);
   const [billingCycle, setBillingCycle] = useState<'monthly'|'annual'>('monthly');
-  const currentPlan: PlanTier = 'free'; // Paid access remains locked until verified billing is connected.
+  const currentPlan = 'free' as PlanTier; // Paid access remains locked until verified billing is connected.
   const [activeWorkspace, setActiveWorkspace] = useState<any>(null);
   const [teamExpenses, setTeamExpenses] = useState<any[]>([]);
   const [teamName, setTeamName] = useState('');
