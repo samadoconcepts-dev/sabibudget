@@ -1,5 +1,6 @@
 import uuid
 from datetime import date, datetime, timezone
+from decimal import Decimal
 from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, JSON, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 from sqlalchemy.types import Uuid
@@ -62,7 +63,7 @@ class Transaction(TimestampMixin, Base):
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     category_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("categories.id", ondelete="SET NULL"))
     type: Mapped[str] = mapped_column(String(10), nullable=False)
-    amount: Mapped[object] = mapped_column(Numeric(14, 2), nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
     description: Mapped[str] = mapped_column(String(160), nullable=False)
     occurred_at: Mapped[date] = mapped_column(Date, nullable=False)
     notes: Mapped[str | None] = mapped_column(Text)
@@ -126,7 +127,7 @@ class Receipt(TimestampMixin, Base):
     original_filename: Mapped[str] = mapped_column(String(255), nullable=False)
     mime_type: Mapped[str] = mapped_column(String(80), nullable=False)
     merchant: Mapped[str | None] = mapped_column(String(160))
-    extracted_amount: Mapped[object | None] = mapped_column(Numeric(14, 2))
+    extracted_amount: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
     receipt_date: Mapped[date | None] = mapped_column(Date)
     category_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("categories.id", ondelete="SET NULL"))
     ocr_status: Mapped[str] = mapped_column(String(20), default="pending", nullable=False)
