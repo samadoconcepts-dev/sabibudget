@@ -188,13 +188,13 @@ export default function AdminAnalyticsPage() {
             <div className={styles.metricGrid}>
               <MetricCard icon={Users} label="Total accounts" value={s?.total_users ?? 0} note="All registered accounts" />
               <MetricCard icon={UserPlus} label="New signups" value={s?.new_users ?? 0} note={`Previous period: ${number(s?.previous_new_users)}`} tone="sage" />
-              <MetricCard icon={UserCheck} label="Active users · 7 days" value={s?.active_users_7d ?? 0} note="Distinct users with API activity" />
-              <MetricCard icon={Activity} label="Active users · 30 days" value={s?.active_users_30d ?? 0} note="Distinct users with API activity" tone="sage" />
+              <MetricCard icon={UserCheck} label="Active users · 7 days" value={s?.active_users_7d ?? 0} note="Distinct users with tracked app activity" />
+              <MetricCard icon={Activity} label="Active users · 30 days" value={s?.active_users_30d ?? 0} note="Distinct users with tracked app activity" tone="sage" />
             </div>
 
             <div className={styles.chartGrid}>
               <section className={styles.panel}>
-                <div className={styles.panelHeader}><div><h3>Usage over time</h3><p>Daily backend requests and signups</p></div><Activity size={18} /></div>
+                <div className={styles.panelHeader}><div><h3>Usage over time</h3><p>Daily app activity and signups</p></div><Activity size={18} /></div>
                 {loading ? <div className={styles.chartLoading}>Refreshing activity…</div> : <TrendChart data={data?.daily ?? []} />}
               </section>
               <section className={styles.panel}>
@@ -252,7 +252,7 @@ export default function AdminAnalyticsPage() {
             </div>
 
             <section className={styles.panel}>
-              <div className={styles.panelHeader}><div><h3>Recent app activity</h3><p>Latest observed API events · route templates only</p></div><span className={styles.activityCount}>{number(data?.recent_activity.length)} events</span></div>
+              <div className={styles.panelHeader}><div><h3>Recent app activity</h3><p>Latest observed app events · route templates only</p></div><span className={styles.activityCount}>{number(data?.recent_activity.length)} events</span></div>
               <div className={styles.tableWrap}>
                 <table className={styles.activityTable}>
                   <thead><tr><th>Activity</th><th>Account</th><th>Endpoint</th><th>Status</th><th>Response</th><th>Time</th></tr></thead>
