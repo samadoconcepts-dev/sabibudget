@@ -1,4 +1,5 @@
 from decimal import Decimal
+from datetime import date
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -16,7 +17,7 @@ class GoalPatch(BaseModel):
     name:str|None=Field(default=None,min_length=1,max_length=100)
     description:str|None=Field(default=None,max_length=1000)
     target_amount:Decimal|None=Field(default=None,gt=0,max_digits=14,decimal_places=2)
-    target_date:object|None=None
+    target_date:date|None=None
 
 async def output(db,row):
     current=await goal_total(db,row)
