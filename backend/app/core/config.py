@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     smtp_from_email: str | None = None
     smtp_use_tls: bool = True
     frontend_base_url: str = "http://localhost:5173"
+    redis_url: str | None = None
+    plus_monthly_price_ngn: int = 999
 
     @field_validator("secret_key")
     @classmethod
