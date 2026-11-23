@@ -1,14 +1,39 @@
 from datetime import date, timedelta
 from decimal import Decimal
 from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel
+from typing import Literal
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.database import get_db
 from app.dependencies.authentication import current_user
-from app.models.entities import Transaction, User, Category, Budget
+from app.models.entities import Transaction, User, Category, Budget, ActivityEvent
 from app.services.finance import budget_actual
 
 router=APIRouter(prefix="/analytics",tags=["Analytics"])
+
+
+class UiEventIn(BaseModel):
+    event_name: Literal["ui.tab_view"]
+    area: Literal["Home", "Activity", "Insights", "Reports", "Plan", "Goals", "Bills", "Connect", "Team", "Profile", "Help"]
+
+
+@router.post("/events", status_code=202)
+async def record_ui_event(data: UiEventIn, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Record a small allow-listed UI event; no user-entered values are accepted."""
+    db.add(ActivityEvent(
+        user_id=user.id,
+        event_name=data.event_name,
+        area=data.area,
+        method="CLIENT",
+        route=f"ui:{data.area}",
+        status_code=200,
+        duration_ms=0,
+    ))
+    await db.commit()
+    return {"ok": True}
+
+
 
 @router.get("/overview")
 async def overview(user:User=Depends(current_user),db:AsyncSession=Depends(get_db),date_from:date|None=None,date_to:date|None=None):
