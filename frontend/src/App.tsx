@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { auth, api } from '@appdeploy/client';
+import { auth, api } from './services/api';
 import './index.css';
 
 type Tx = { id: number; name: string; cat: string; amount: number; type: 'income' | 'expense'; date: string; source?: string };
@@ -150,6 +150,12 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [authError, setAuthError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [authMode, setAuthMode] = useState<'login' | 'register' | 'forgot' | 'reset'>(() => window.location.hash.startsWith('#/reset-password') ? 'reset' : 'login');
+  const [authFormOpen, setAuthFormOpen] = useState(() => window.location.hash.startsWith('#/reset-password'));
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authFullName, setAuthFullName] = useState('');
+  const [authNotice, setAuthNotice] = useState('');
   const [cloudReady, setCloudReady] = useState(false);
   const [syncStatus, setSyncStatus] = useState('Connecting securely…');
   const [cloudConflict, setCloudConflict] = useState(false);
@@ -531,7 +537,40 @@ export default function App() {
   const unreadNotifications = notificationItems.filter(item => !readNotifications.includes(item.id));
   const markAllNotificationsRead = () => setReadNotifications(notificationItems.map(item => item.id));
 
-  const signIn = async () => { setBusy(true); setAuthError(''); try { await auth.signInWithRedirect(); } catch (e) { setAuthError(e instanceof Error ? e.message : 'Sign in could not start.'); setBusy(false); } };
+  const signIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true); setAuthError(''); setAuthNotice('');
+    try {
+      if (authMode === 'register') {
+        const result = await auth.register(authFullName, authEmail, authPassword);
+        if (result?.development_token) {
+          await auth.verifyEmail(result.development_token);
+          await auth.signInWithPassword(authEmail, authPassword);
+          window.location.reload();
+          return;
+        }
+        setAuthNotice('Your account has been created. Check your email for the verification link before signing in.');
+        setAuthMode('login'); setAuthPassword('');
+      } else if (authMode === 'forgot') {
+        const result = await auth.forgotPassword(authEmail);
+        setAuthNotice(result?.message || 'If an account exists for that email, a reset link will be sent.');
+        setAuthMode('login');
+      } else if (authMode === 'reset') {
+        const hashQuery = window.location.hash.includes('?') ? window.location.hash.split('?')[1] : '';
+        const token = new URLSearchParams(hashQuery).get('token') || '';
+        if (!token) throw new Error('This password reset link is invalid. Request another reset link.');
+        await auth.resetPassword(token, authPassword);
+        window.history.replaceState(null, '', window.location.pathname + window.location.search + '#/');
+        setAuthNotice('Your password has been updated. Sign in with your new password.');
+        setAuthMode('login'); setAuthPassword('');
+      } else {
+        await auth.signInWithPassword(authEmail, authPassword);
+        window.location.reload();
+        return;
+      }
+    } catch (e) { setAuthError(e instanceof Error ? e.message : 'Authentication could not be completed.'); }
+    finally { setBusy(false); }
+  };
   const signOut = async () => { await auth.signOut(); setUser(null); };
   const addTransaction = (e: React.FormEvent) => {
     e.preventDefault();
