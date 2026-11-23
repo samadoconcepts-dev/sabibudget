@@ -605,3 +605,16 @@ input::placeholder,textarea::placeholder{color:#A8B19B!important;opacity:1}.merc
 @media(max-width:380px){.profile-tools{padding:15px}.profile-tools-grid{gap:8px}.profile-tool-link{gap:7px;padding:9px;font-size:11px}.profile-tool-icon{flex-basis:30px;width:30px;height:30px}}
 
 
+
+
+/* Existing SabiBudget sign-in styling extended for the FastAPI account flow. */
+.auth-inline-form{width:min(100%,390px);display:grid;gap:10px;margin:18px auto 0;text-align:left;padding:16px;border:1px solid #303A2E;border-radius:16px;background:#1B241A;color:#F0F4E8;box-shadow:0 12px 30px #0005}
+.auth-inline-form label{display:grid;gap:6px;color:#A8B19B;font-size:11px;font-weight:700}
+.auth-inline-form input{width:100%;min-width:0;padding:12px 13px;border:1px solid #303A2E;border-radius:10px;background:#111810;color:#F0F4E8;font:inherit;outline:none}
+.auth-inline-form input:focus{border-color:#C5F500;box-shadow:0 0 0 3px #C5F5001c}
+.auth-submit{width:100%;justify-content:center;margin-top:4px}
+.auth-inline-links{display:flex;justify-content:space-between;gap:12px}
+.auth-inline-links button,.auth-back-link{border:0;background:transparent;color:#C5F500;font-size:11px;font-weight:700;padding:7px 0;cursor:pointer}
+.auth-notice{width:min(100%,390px);margin:12px auto 0;padding:11px 13px;border:1px solid #C5F50035;border-radius:11px;background:#C5F5000d;color:#E8F0D3;font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+.auth-inline-form .auth-back-link{justify-self:start}
+@media(max-width:480px){.auth-inline-form{padding:14px}.auth-inline-form input{font-size:16px}}
