@@ -40,7 +40,8 @@ async def register(data: RegisterIn, db: AsyncSession = Depends(get_db)):
 async def verify_email(data: ActionTokenIn, db: AsyncSession = Depends(get_db)):
     row = await db.scalar(select(ActionToken).where(ActionToken.token_hash == token_digest(data.token), ActionToken.purpose == "verify_email", ActionToken.used_at.is_(None)))
     now = datetime.now(timezone.utc)
-    if row is None or row.expires_at <= now:
+    expiry = row.expires_at.replace(tzinfo=timezone.utc) if row and row.expires_at.tzinfo is None else (row.expires_at if row else now)
+    if row is None or expiry <= now:
         raise HTTPException(400, "Verification link is invalid or has expired.")
     user = await db.get(User, row.user_id)
     if user is None:
@@ -133,7 +134,8 @@ async def reset_password(data: dict, db: AsyncSession = Depends(get_db)):
         raise HTTPException(422, "Password must contain 12 to 128 characters.")
     row = await db.scalar(select(ActionToken).where(ActionToken.token_hash == token_digest(token), ActionToken.purpose == "reset_password", ActionToken.used_at.is_(None)))
     now = datetime.now(timezone.utc)
-    if row is None or row.expires_at <= now:
+    expiry = row.expires_at.replace(tzinfo=timezone.utc) if row and row.expires_at.tzinfo is None else (row.expires_at if row else now)
+    if row is None or expiry <= now:
         raise HTTPException(400, "Password reset link is invalid or has expired.")
     user = await db.get(User, row.user_id)
     if user is None:
