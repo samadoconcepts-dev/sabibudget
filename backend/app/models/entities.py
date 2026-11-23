@@ -21,6 +21,7 @@ class User(TimestampMixin, Base):
     email: Mapped[str] = mapped_column(String(320), unique=True, index=True, nullable=False)
     full_name: Mapped[str] = mapped_column(String(100), default="", nullable=False)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    privy_user_id: Mapped[str | None] = mapped_column(String(255), unique=True, index=True, nullable=True)
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     notification_preferences: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
