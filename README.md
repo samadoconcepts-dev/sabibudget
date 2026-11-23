@@ -8,7 +8,7 @@ Nigeria-first personal finance, budgeting and expense-tracking app. All amounts 
 
 The project separates the product frontend and Python backend. The current frontend framework migration is isolated on `nextjs-frontend-migration`: 
 
-- `frontend/` — React 19, Next.js App Router and TypeScript. The existing app component and stylesheet are retained without a visual redesign.
+- `frontend/` — React 19, Next.js App Router, TypeScript and Privy Google sign-in. The existing app component and stylesheet are retained without a visual redesign.
 - `backend/` — Python 3.12+, FastAPI, SQLAlchemy 2.x, Pydantic v2, PostgreSQL and Alembic.
 - `docker-compose.yml` — PostgreSQL and FastAPI backend for local development.
 - `.env.example` — configuration names only; no credentials are committed.
@@ -35,7 +35,7 @@ The Next.js migration is being reviewed on a separate branch from `main`. The ex
 
 ## Frontend status
 
-The existing React screen and CSS remain in `frontend/src/`, now served through the Next.js App Router. The 3D wallet sign-in hero, dashboard layout, colour palette, spacing and existing styling are retained. The sign-in area remains connected to the FastAPI email/password flow. The existing browser-storage-dependent screen is loaded client-side to avoid server-side access to `window` or `localStorage`. The API adapter uses a same-origin or configured `NEXT_PUBLIC_API_BASE_URL`.
+The existing React screen and CSS remain in `frontend/src/`, now served through the Next.js App Router. The 3D wallet sign-in hero, dashboard layout, colour palette, spacing and existing styling are retained. Email/password sign-in remains available, with Google social sign-in powered by Privy. The browser-storage-dependent screen is loaded client-side to avoid server-side access to `window` or `localStorage`. The API adapter uses a same-origin or configured `NEXT_PUBLIC_API_BASE_URL`.
 
 The UI still uses its former consolidated personal-data shape through authenticated compatibility endpoints while the normalized REST API is available for transactions, budgets, goals, bills and analytics. This allows the product data view to keep its current structure during a staged cutover; moving every screen to normalized endpoints remains a next integration step.
 
@@ -65,6 +65,20 @@ npm run dev
 ```
 
 Set `NEXT_PUBLIC_API_BASE_URL` in `frontend/.env.local` or the frontend deployment environment to the API origin when the frontend and API are hosted on separate origins. The API must allow that exact origin in `CORS_ORIGINS`. For production, HTTPS is required because the refresh session cookie is Secure and cross-site. The Next.js frontend runs at `http://localhost:3000` by default.
+
+### Privy Google sign-in setup
+
+1. Create a Privy app in the [Privy Dashboard](https://dashboard.privy.io/).
+2. Under **Authentication / Login methods**, enable **Google**.
+3. Under **User management → Authentication → Advanced**, enable **Return user data in an identity token**. SabiBudget verifies both the access token and identity token on the FastAPI server.
+4. Add the web origins `http://localhost:3000` and your production HTTPS frontend domain to the allowed origins for the Privy app/client.
+5. Copy the Privy **App ID** and its public **Access token verification key** from the Privy app settings. The verification key is public key material; do not use an App Secret, wallet key, or user token in its place.
+6. Set `NEXT_PUBLIC_PRIVY_APP_ID` in `frontend/.env.local`. Set `PRIVY_APP_ID` and `PRIVY_VERIFICATION_KEY` in the backend environment. `PRIVY_VERIFICATION_KEY` accepts the PEM public key with literal `\\n` line breaks.
+7. Rebuild/restart both services so the public frontend App ID and server-side verification key are loaded.
+
+The frontend obtains Privy access and identity tokens from the SDK and posts them to `POST /api/v1/auth/privy`. FastAPI verifies both ES256 signatures, app audience and `privy.io` issuer, checks that the tokens refer to the same Privy DID, and reads the email/name from the verified Google-linked account. It then creates or looks up the SabiBudget account and issues SabiBudget's own short-lived access token plus HttpOnly refresh cookie. The Privy App ID is public; the verification key belongs only in the backend environment.
+
+Existing email/password accounts are not automatically merged with a Google account by matching email. This avoids taking over an existing account based solely on an email string. Existing users should continue signing in with their current method until an authenticated account-linking flow is added.
 
 ## Database migrations
 

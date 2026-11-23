@@ -618,3 +618,12 @@ input::placeholder,textarea::placeholder{color:#A8B19B!important;opacity:1}.merc
 .auth-notice{width:min(100%,390px);margin:12px auto 0;padding:11px 13px;border:1px solid #C5F50035;border-radius:11px;background:#C5F5000d;color:#E8F0D3;font-size:11px;line-height:1.55;overflow-wrap:anywhere}
 .auth-inline-form .auth-back-link{justify-self:start}
 @media(max-width:480px){.auth-inline-form{padding:14px}.auth-inline-form input{font-size:16px}}
+
+
+/* Privy social sign-in button — styled to match the existing SabiBudget auth palette. */
+.privy-social-wrap{width:min(100%,390px);display:grid;gap:8px;margin:12px auto 0}
+.privy-google-btn{width:100%;min-height:46px;display:flex;align-items:center;justify-content:center;gap:11px;padding:11px 16px;border:1px solid #3A4633;border-radius:13px;background:#1B241A;color:#F0F4E8;font:700 13px 'DM Sans',sans-serif;transition:border-color .18s ease,background .18s ease,transform .18s ease}
+.privy-google-btn:hover:not(:disabled){border-color:#C5F500;background:#232E20;transform:translateY(-1px)}
+.privy-google-btn:disabled{opacity:.6;cursor:wait}
+.privy-google-mark{width:23px;height:23px;display:grid;place-items:center;border-radius:50%;background:#F0F4E8;color:#4285F4;font:800 16px Arial,sans-serif}
+.privy-social-error{margin:0;padding:10px 12px;border:1px solid #8B554C;border-radius:10px;background:#4A2520;color:#F4CBC2;font-size:11px;line-height:1.5;overflow-wrap:anywhere}

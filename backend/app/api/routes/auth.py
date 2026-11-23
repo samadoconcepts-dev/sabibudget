@@ -2,14 +2,17 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, Response, Cookie, Request
 from app.core.rate_limit import limiter
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.db.database import get_db
 from app.models.entities import User, RefreshSession, ActionToken
 from app.schemas.common import RegisterIn, LoginIn, ActionTokenIn
+from app.schemas.privy import PrivyLoginIn
 from app.services.security import hash_password, verify_password, create_access_token, new_opaque_token, token_digest
 from app.services.email import send_action_email
 from app.services.finance import seed_categories
+from app.services.privy import PrivyConfigurationError, PrivyTokenError, google_profile_from_identity_claims, verify_privy_token
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -80,6 +83,80 @@ async def login(request: Request, data: LoginIn, response: Response, db: AsyncSe
     await db.commit()
     set_refresh_cookie(response, raw)
     return {"access_token":create_access_token(str(user.id)),"token_type":"bearer","expires_in":settings.access_token_minutes*60,"user":{"id":str(user.id),"email":user.email,"full_name":user.full_name,"is_verified":user.is_verified}}
+
+
+@router.post("/privy")
+@limiter.limit("10/minute")
+async def login_with_privy(request: Request, data: PrivyLoginIn, response: Response, db: AsyncSession = Depends(get_db)):
+    """Authenticate a Google social login through Privy's signed tokens."""
+    try:
+        access_claims = verify_privy_token(data.access_token)
+        identity_claims = verify_privy_token(data.identity_token)
+        if access_claims.get("sub") != identity_claims.get("sub"):
+            raise PrivyTokenError("The Privy access and identity tokens belong to different users.")
+        email, full_name = google_profile_from_identity_claims(identity_claims)
+    except PrivyConfigurationError:
+        raise HTTPException(503, "Privy social login is not configured on this server.")
+    except PrivyTokenError as exc:
+        raise HTTPException(401, str(exc))
+
+    privy_user_id = access_claims["sub"]
+    user = await db.scalar(select(User).where(User.privy_user_id == privy_user_id))
+
+    if user is None:
+        # Never merge an existing password account based only on a matching email.
+        # Account linking must be an authenticated, explicit user action.
+        existing_email = await db.scalar(select(User.id).where(User.email == email))
+        if existing_email:
+            raise HTTPException(
+                409,
+                "An account already uses this email. Sign in with your existing method; accounts are not auto-merged.",
+            )
+
+        user = User(
+            email=email,
+            full_name=full_name[:100],
+            password_hash=hash_password(new_opaque_token()),
+            privy_user_id=privy_user_id,
+            is_verified=True,
+            is_active=True,
+        )
+        db.add(user)
+        try:
+            await db.flush()
+            await seed_categories(db, user.id)
+        except IntegrityError:
+            await db.rollback()
+            raise HTTPException(409, "This Privy account or email is already registered. Please sign in again.")
+
+    if not user.is_active:
+        raise HTTPException(403, "This SabiBudget account is disabled.")
+
+    raw = new_opaque_token()
+    now = datetime.now(timezone.utc)
+    db.add(RefreshSession(
+        user_id=user.id,
+        token_hash=token_digest(raw),
+        expires_at=now + timedelta(days=settings.refresh_token_days),
+    ))
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(409, "Could not create a session for this account. Please try again.")
+
+    set_refresh_cookie(response, raw)
+    return {
+        "access_token": create_access_token(str(user.id)),
+        "token_type": "bearer",
+        "expires_in": settings.access_token_minutes * 60,
+        "user": {
+            "id": str(user.id),
+            "email": user.email,
+            "full_name": user.full_name,
+            "is_verified": user.is_verified,
+        },
+    }
 
 @router.post("/refresh")
 @limiter.limit("15/minute")
