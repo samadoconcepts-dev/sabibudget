@@ -34,11 +34,19 @@ async def capture_product_activity(request: Request, call_next):
     response = await call_next(request)
     path = request.url.path
     prefix = settings.api_v1_prefix.rstrip("/")
-    if path.startswith(prefix + "/"):
+    if path.startswith(prefix + "/") or path.startswith("/api/"):
         route_obj = request.scope.get("route")
         route_path = getattr(route_obj, "path", "") or "/unmatched"
-        if route_path != prefix + "/admin/analytics" and route_path != prefix + "/auth/refresh":
-            relative = route_path.removeprefix(prefix).strip("/")
+        if route_path not in {
+            prefix + "/admin/analytics",
+            prefix + "/auth/refresh",
+            prefix + "/analytics/events",
+            "/api/_healthcheck",
+        }:
+            if route_path.startswith(prefix + "/"):
+                relative = route_path.removeprefix(prefix).strip("/")
+            else:
+                relative = route_path.removeprefix("/api/").strip("/")
             area = (relative.split("/", 1)[0] if relative else "other")[:40]
             event_name = "api.request"
             if area == "auth" and route_path.endswith(("/auth/login", "/auth/privy")):
