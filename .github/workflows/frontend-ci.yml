@@ -2,7 +2,7 @@ name: SabiBudget frontend checks
 
 on:
   push:
-    branches: [main, fastapi-mvp-foundation]
+    branches: [main, fastapi-mvp-foundation, nextjs-frontend-migration]
     paths:
       - "frontend/**"
       - ".github/workflows/frontend-ci.yml"
@@ -27,6 +27,6 @@ jobs:
       - name: Install dependencies
         run: npm install
       - name: Type-check
-        run: npx tsc --noEmit
+        run: npm run typecheck
       - name: Build production frontend
         run: npm run build
