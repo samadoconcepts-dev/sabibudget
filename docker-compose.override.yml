@@ -1,0 +1,8 @@
+services:
+  api:
+    ports:
+      - "8000:8000"
+    environment:
+      APP_ENV: development
+      FRONTEND_BASE_URL: http://localhost:3000
+      CORS_ORIGINS: http://localhost:3000
